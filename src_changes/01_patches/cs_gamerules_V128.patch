@@ -1,0 +1,1529 @@
+--- a/src/game/shared/cstrike15/cs_gamerules.cpp
++++ b/src/game/shared/cstrike15/cs_gamerules.cpp
+@@ -185,6 +185,12 @@
+ 
+ 
+ #endif // !CLIENT_DLL
++
++ConVar sv_warmup_to_freezetime_delay(
++	"sv_warmup_to_freezetime_delay",
++	"4",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Delay between end of warmup and start of match." );
+ 
+ const float g_flWarmupToFreezetimeDelay = 4.0f;
+ 
+@@ -1206,6 +1212,9 @@
+ ConVar mp_backup_round_file( "mp_backup_round_file", "backup", FCVAR_RELEASE, "If set then server will save all played rounds information to files filename_date_time_team1_team2_mapname_roundnum_score1_score2.txt" );
+ ConVar mp_backup_round_file_pattern( "mp_backup_round_file_pattern", "%prefix%_round%round%.txt", FCVAR_RELEASE, "If set then server will save all played rounds information to files named by this pattern, e.g.'%prefix%_%date%_%time%_%team1%_%team2%_%map%_round%round%_score_%score1%_%score2%.txt'" );
+ ConVar mp_backup_round_file_last( "mp_backup_round_file_last", "", FCVAR_RELEASE, "Every time a backup file is written the value of this convar gets updated to hold the name of the backup file." );
++ConVar sv_autoexec_mapname_cfg( "sv_autoexec_mapname_cfg", "0", FCVAR_RELEASE, "Execute a mapname cfg file on the server automatically in custom game modes that require it." );
++ConVar mp_tdm_healthshot_killcount( "mp_tdm_healthshot_killcount", "3", FCVAR_RELEASE | FCVAR_REPLICATED, "Grant healthshots in team deathmatch after n kills" );
++ConVar mp_ggprogressive_healthshot_killcount( "mp_ggprogressive_healthshot_killcount", "3", FCVAR_RELEASE | FCVAR_REPLICATED, "Grant healthshots in arms race after n kills" );
+ 
+ static bool Helper_mp_backup_round_IsEnabled()
+ {
+@@ -1732,6 +1741,47 @@
+ 
+ ConVar ammo_item_limit_healthshot( "ammo_item_limit_healthshot", "4", FCVAR_REPLICATED | FCVAR_RELEASE );
+ ConVar ammo_grenade_limit_breachcharge( "ammo_grenade_limit_breachcharge", "3", FCVAR_REPLICATED | FCVAR_RELEASE );
++ConVar ammo_grenade_limit_bumpmine( "ammo_grenade_limit_bumpmine", "3", FCVAR_REPLICATED | FCVAR_RELEASE );
++
++ConVar sv_bumpmine_arm_delay( "sv_bumpmine_arm_delay", "0.3", FCVAR_RELEASE | FCVAR_GAMEDLL );
++ConVar sv_bumpmine_detonate_delay( "sv_bumpmine_detonate_delay", "0.25", FCVAR_RELEASE | FCVAR_GAMEDLL );
++
++ConVar mp_shield_speed_deployed( "mp_shield_speed_deployed", "170", FCVAR_RELEASE | FCVAR_REPLICATED, "The max speed of a player when they have a shield deployed" );
++ConVar mp_shield_speed_holstered( "mp_shield_speed_holstered", "200", FCVAR_RELEASE | FCVAR_REPLICATED, "The max speed of a player when they have a shield holstered" );
++ConVar sv_shield_purchase_restricted_to( "sv_shield_purchase_restricted_to", "ct", FCVAR_RELEASE | FCVAR_REPLICATED, "restrict shield purchases to specific team" );
++ConVar sv_shield_explosive_damage_scale( "sv_shield_explosive_damage_scale", "0.5", FCVAR_RELEASE | FCVAR_REPLICATED );
++ConVar sv_shield_explosive_damage_mult( "sv_shield_explosive_damage_mult", "4", FCVAR_RELEASE | FCVAR_REPLICATED );
++ConVar sv_shield_explosive_damage_cap( "sv_shield_explosive_damage_cap", "99", FCVAR_RELEASE | FCVAR_REPLICATED );
++ConVar sv_shield_explosive_damage_mindist( "sv_shield_explosive_damage_mindist", "30", FCVAR_RELEASE | FCVAR_REPLICATED );
++ConVar sv_shield_explosive_damage_crouch_bonus( "sv_shield_explosive_damage_crouch_bonus", "10", FCVAR_RELEASE | FCVAR_REPLICATED );
++ConVar sv_shield_hitpoints( "sv_shield_hitpoints", "850", FCVAR_RELEASE | FCVAR_REPLICATED );
++ConVar sv_shield_bash_damage_to_players( "sv_shield_bash_damage_to_players", "90", FCVAR_RELEASE | FCVAR_REPLICATED );
++ConVar sv_shield_bash_damage_to_nonplayer( "sv_shield_bash_damage_to_nonplayer", "30", FCVAR_RELEASE | FCVAR_REPLICATED );
++
++ConVar mp_retake_t_count( "mp_retake_t_count", "3", FCVAR_RELEASE | FCVAR_REPLICATED, "Number of terrorists when playing retakes." );
++ConVar mp_retake_ct_count( "mp_retake_ct_count", "4", FCVAR_RELEASE | FCVAR_REPLICATED, "Number of CT's when playing retakes." );
++ConVar mp_guardian_draw_bounds( "mp_guardian_draw_bounds", "0" );
++ConVar sv_fade_player_visibility_farz( "sv_fade_player_visibility_farz", "0", FCVAR_RELEASE | FCVAR_REPLICATED );
++ConVar player_ping_token_cooldown( "player_ping_token_cooldown", "20", FCVAR_RELEASE | FCVAR_CHEAT, "Cooldown for how long it takes for a player's ping token to refresh allowing them to ping again (they get 5 tokens)." );
++ConVar sv_radio_throttle_window( "sv_radio_throttle_window", "10", FCVAR_RELEASE, "The number of seconds before radio command tokens refresh." );
++ConVar sv_playerradio_use_allowlist( "sv_playerradio_use_allowlist", "1", FCVAR_RELEASE, "playerradio commands may only use responses from an allow list of commands." );
++ConVar sv_mute_players_with_social_penalties( "sv_mute_players_with_social_penalties", "1" );
++ConVar sv_mapvetopickvote_phase_duration( "sv_mapvetopickvote_phase_duration", "[1:12][2:25][5:12][6:11]", FCVAR_RELEASE, "How many seconds each phase lasts" );
++ConVar sv_prime_accounts_only( "sv_prime_accounts_only", "0", FCVAR_RELEASE, "When this setting is enabled only prime users can connect to this game server." );
++ConVar sv_invites_only_mainmenu( "sv_invites_only_mainmenu", "0", FCVAR_RELEASE | FCVAR_REPLICATED, "If turned on, will ignore all invites when user is playing a match" );
++
++ConVar dev_break_after_count( "dev_break_after_count", "0", FCVAR_RELEASE | FCVAR_REPLICATED | FCVAR_DEVELOPMENTONLY );
++ConVar sv_closecaption( "sv_closecaption", "1", FCVAR_RELEASE | FCVAR_REPLICATED, "Enable server-side close captioning: 0 = disabled; 1 = enabled as text chat; 2 = enabled for all sounds" );
++ConVar mod_load_showstall( "mod_load_showstall", "0", 0, "1 - show hitches , 2 - show stalls" );
++ConVar nav_approach_points_area_size_threshold( "nav_approach_points_area_size_threshold", "200", 0, "Ignore nav areas with at least one side smaller than this amount during approach point calculation." );
++ConVar cv_bot_ai_bt_debug_target( "cv_bot_ai_bt_debug_target", "-1", FCVAR_CHEAT | FCVAR_REPLICATED, "Draw the behavior tree of the given bot." );
++ConVar cv_bot_ai_bt_moveto_show_next_hiding_spot( "cv_bot_ai_bt_moveto_show_next_hiding_spot", "0", FCVAR_CHEAT | FCVAR_REPLICATED, "Draw the hiding spot the bot will check next." );
++ConVar cv_bot_ai_bt_hiding_spot_show( "cv_bot_ai_bt_hiding_spot_show", "0", FCVAR_CHEAT | FCVAR_REPLICATED, "Draw hiding spots." );
++ConVar cl_grenadepreview( "cl_grenadepreview", "0", FCVAR_RELEASE | FCVAR_CHEAT, "Show trajectory of a grenade when pin is pulled." );
++ConVar cl_simdbones( "cl_simdbones", "0", FCVAR_REPLICATED, "Use SIMD bone setup." );
++ConVar BlendBonesMode( "BlendBonesMode", "2", FCVAR_REPLICATED );
++ConVar anim_3wayblend( "anim_3wayblend", "1", FCVAR_REPLICATED, "Toggle the 3-way animation blending code." );
++ConVar anim_twistbones_enabled( "anim_twistbones_enabled", "0", FCVAR_CHEAT | FCVAR_REPLICATED, "Enable procedural twist bones." );
+ 
+ ConVar ammo_50AE_impulse( "ammo_50AE_impulse", "2400", FCVAR_REPLICATED, "You must enable tweaking via tweak_ammo_impulses to use this value." );
+ ConVar ammo_762mm_impulse( "ammo_762mm_impulse", "2400", FCVAR_REPLICATED, "You must enable tweaking via tweak_ammo_impulses to use this value." );
+@@ -1788,6 +1838,7 @@
+ extern ConVar sv_stopspeed;
+ extern ConVar mp_randomspawn;
+ extern ConVar mp_randomspawn_los;
++extern ConVar fraglimit;
+ extern ConVar mp_teammates_are_enemies;
+ extern ConVar mp_respawnwavetime;
+ extern ConVar mp_hostages_max;
+@@ -2210,6 +2261,18 @@
+ 	"2",
+ 	FCVAR_REPLICATED | FCVAR_RELEASE,
+ 	"If mp_ggprogressive_use_random_weapons is set, this is the number of kills needed with each weapon" );
++
++ConVar sv_ggprogressive_autosniper_first(
++	"sv_ggprogressive_autosniper_first",
++	"1",
++	FCVAR_RELEASE | FCVAR_REPLICATED | FCVAR_GAMEDLL,
++	"Should auto snipers go first or regular snipers?" );
++
++ConVar sv_ggprogressive_shotgun_last(
++	"sv_ggprogressive_shotgun_last",
++	"1",
++	FCVAR_RELEASE | FCVAR_REPLICATED | FCVAR_GAMEDLL,
++	"Should auto snipers go first or regular snipers?" );
+ 
+ ConVar mp_ggtr_num_rounds_autoprogress(
+ 	"mp_ggtr_num_rounds_autoprogress",
+@@ -3260,6 +3323,216 @@
+ 		"800",
+ 		FCVAR_REPLICATED | FCVAR_RELEASE,
+ 		"The amount of money bots get time each wave the players complete.  This # is absolute and not additive, the money is set to (this)x(wave#) for each bot on each wave." );
++	ConVar mp_guardian_give_random_grenades_to_bots(
++		"mp_guardian_give_random_grenades_to_bots",
++		"1",
++		FCVAR_GAMEDLL | FCVAR_RELEASE,
++		"If set guardian bots will be given grenades at the beginning of the wave." );
++
++ConVar sv_guardian_reset_c4_every_wave(
++	"sv_guardian_reset_c4_every_wave",
++	"0",
++	FCVAR_GAMEDLL | FCVAR_RELEASE );
++
++ConVar sv_guardian_extra_equipment_ct(
++	"sv_guardian_extra_equipment_ct",
++	"",
++	FCVAR_RELEASE,
++	"Extra starting equipment for CT players in guardian modes" );
++
++ConVar sv_guardian_extra_equipment_t(
++	"sv_guardian_extra_equipment_t",
++	"",
++	FCVAR_RELEASE,
++	"Extra starting equipment for Terrorist players in guardian modes" );
++
++ConVar sv_guardian_refresh_ammo_for_items_on_waves(
++	"sv_guardian_refresh_ammo_for_items_on_waves",
++	"",
++	FCVAR_RELEASE,
++	"List of additional weapons to refill ammo on waves." );
++
++ConVar sv_hide_roundtime_until_seconds(
++	"sv_hide_roundtime_until_seconds",
++	"0",
++	FCVAR_REPLICATED | FCVAR_RELEASE );
++
++ConVar bot_max_hearing_distance_override(
++	"bot_max_hearing_distance_override",
++	"-1",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Max distance bots can hear targets." );
++
++ConVar mp_hostages_spawn_force_positions_xyz(
++	"mp_hostages_spawn_force_positions_xyz",
++	"",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Comma separated list of xyz locations to force spawn positions, e.g. 'x1 y1 z1,x2 y2 z2'" );
++
++ConVar mp_guardian_loc_string_hud(
++	"mp_guardian_loc_string_hud",
++	"#guardian_mission_type_kills",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Loc string token to use on hud for this mission, otherwise default to kills with weapon." );
++
++ConVar mp_guardian_loc_string_desc(
++	"mp_guardian_loc_string_desc",
++	"",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Loc string token for instructions for this mission, otherwise default to kills with weapon." );
++
++ConVar mp_guardian_bomb_plant_custom_x_mark_location(
++	"mp_guardian_bomb_plant_custom_x_mark_location",
++	"",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"x,y,z to display an X for the bomb plant in guardian missions with custom bomb plant boundaries." );
++
++// Guardian AI BT difficulty cvars
++ConVar mp_guardian_ai_bt_difficulty_initial_value(
++	"mp_guardian_ai_bt_difficulty_initial_value",
++	"2",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Starting difficulty level for the gardian bots." );
++
++ConVar mp_guardian_ai_bt_difficulty_cap_beginning_round(
++	"mp_guardian_ai_bt_difficulty_cap_beginning_round",
++	"2",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Starting this round a difficulty cap will be applied to the bots." );
++
++ConVar mp_guardian_ai_bt_difficulty_max_next_level_bots(
++	"mp_guardian_ai_bt_difficulty_max_next_level_bots",
++	"3",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"How many bots to increase difficulty per wave - this many easier bots will get harder." );
++
++ConVar mp_guardian_ai_bt_difficulty_adjust_wave_interval(
++	"mp_guardian_ai_bt_difficulty_adjust_wave_interval",
++	"1",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Adjust the guardian bots' difficulty every nth guardian wave when using behavior trees." );
++
++// Retake mode loadout cvars
++ConVar mp_retake_ct_loadout_default_pistol_round(
++	"mp_retake_ct_loadout_default_pistol_round",
++	"1|3;#GameUI_Retake_Card_4v3,0,0,secondary0|1;#GameUI_Retake_Card_FlashOut,0,0,secondary0,grenade2;#GameUI_Retake_Card_HideAndPeek,0,0,secondary0,grenade4",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"CT Loadouts for default pistol round when playing bomb site retake." );
++
++ConVar mp_retake_ct_loadout_upgraded_pistol_round(
++	"mp_retake_ct_loadout_upgraded_pistol_round",
++	"2|2;#GameUI_Retake_Card_TakeFive,0,0,secondary3|2;#GameUI_Retake_Card_BlindFire,0,0,secondary2,grenade2|2;#GameUI_Retake_Card_OnlyTakesOne,0,0,secondary4|2;#GameUI_Retake_Card_SneakyBeakyLike,0,0,secondary2,grenade4",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"CT Loadouts for upgraded pistol round when playing bomb site retake." );
++
++ConVar mp_retake_ct_loadout_light_buy_round(
++	"mp_retake_ct_loadout_light_buy_round",
++	"3|2;#GameUI_Retake_Card_UmpInSmoke,1,1,smg2,grenade4|2;#GameUI_Retake_Card_FunNGun,1,1,smg0,grenade3|2;#GameUI_Retake_Card_Sharpshooter,1,1,rifle2,grenade2|2;#GameUI_Retake_Card_BurstBullpup,1,1,rifle0",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"CT Loadouts for force buy round when playing bomb site retake." );
++
++ConVar mp_retake_ct_loadout_full_buy_round(
++	"mp_retake_ct_loadout_full_buy_round",
++	"4|2;#GameUI_Retake_Card_LightEmUp,1,1,rifle1,grenade2|2;#GameUI_Retake_Card_Kobe,1,1,rifle1,grenade3|1;#GameUI_Retake_Card_1g,1,1,rifle1,grenade0|1;#GameUI_Retake_Card_DisappearingAct,1,1,rifle1,grenade4|1;#GameUI_Retake_Card_EyesOnTarget,1,1,rifle3",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"CT Loadouts for full buy round when playing bomb site retake." );
++
++ConVar mp_retake_ct_loadout_bonus_card(
++	"mp_retake_ct_loadout_bonus_card",
++	"#GameUI_Retake_Card_TheAWPortunity,1,1,rifle4",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"CT bonus card for full buy round when playing bomb site retake." );
++
++ConVar mp_retake_ct_loadout_bonus_card_availability(
++	"mp_retake_ct_loadout_bonus_card_availability",
++	"1,2",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"CT bonus card availability pattern for full buy round when playing bomb site retake." );
++
++ConVar mp_retake_ct_loadout_enemy_card(
++	"mp_retake_ct_loadout_enemy_card",
++	"#GameUI_Retake_Card_BehindEnemyLines,1,1,rifle1,grenade2",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"CT enemy card for full buy round when playing bomb site retake." );
++
++ConVar mp_retake_t_loadout_default_pistol_round(
++	"mp_retake_t_loadout_default_pistol_round",
++	"0|3;#GameUI_Retake_Card_4BadGuysLeft,0,0,secondary0|1;#GameUI_Retake_Card_LookAway,0,0,secondary0,grenade2;#GameUI_Retake_Card_WhenThereIsSmoke,0,0,secondary0,grenade4",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"T Loadouts for default pistol round when playing bomb site retake." );
++
++ConVar mp_retake_t_loadout_upgraded_pistol_round(
++	"mp_retake_t_loadout_upgraded_pistol_round",
++	"0|2;#GameUI_Retake_Card_BlindFire,0,0,secondary2,grenade2|2;#GameUI_Retake_Card_QueOta,0,0,secondary4|1;#GameUI_Retake_Card_SmokeScreen,0,0,secondary2,grenade4|1;#GameUI_Retake_Card_TecTecBoom,0,0,secondary3,grenade3",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"T Loadouts for upgraded pistol round when playing bomb site retake." );
++
++ConVar mp_retake_t_loadout_light_buy_round(
++	"mp_retake_t_loadout_light_buy_round",
++	"0|2;#GameUI_Retake_Card_BackInAFlash,1,1,smg2,grenade2|2;#GameUI_Retake_Card_AllIn,1,1,rifle0|1;#GameUI_Retake_Card_BoomBox,1,1,smg0,grenade3,grenade4|1;#GameUI_Retake_Card_SetThemFree,1,1,rifle2,grenade2",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"T Loadouts for force buy round when playing bomb site retake." );
++
++ConVar mp_retake_t_loadout_full_buy_round(
++	"mp_retake_t_loadout_full_buy_round",
++	"0|2;#GameUI_Retake_Card_OlReliable,1,1,rifle1,grenade2|1;#GameUI_Retake_Card_SmokeShow,1,1,rifle1,grenade4|1;#GameUI_Retake_Card_HotShot,1,1,rifle1,grenade0|1;#GameUI_Retake_Card_EyeSpy,1,1,rifle3,grenade3",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"T Loadouts for full buy round when playing bomb site retake." );
++
++ConVar mp_retake_t_loadout_bonus_card(
++	"mp_retake_t_loadout_bonus_card",
++	"#GameUI_Retake_Card_TheAWPortunity,1,1,rifle4",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"T bonus card for full buy round when playing bomb site retake." );
++
++ConVar mp_retake_t_loadout_bonus_card_availability(
++	"mp_retake_t_loadout_bonus_card_availability",
++	"1,1,2",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"T bonus card availability pattern for full buy round when playing bomb site retake." );
++
++ConVar mp_retake_t_loadout_enemy_card(
++	"mp_retake_t_loadout_enemy_card",
++	"#GameUI_Retake_Card_FindersKeepers,1,1,rifle1,grenade2",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"T enemy card for full buy round when playing bomb site retake." );
++
++ConVar mp_retake_max_consecutive_rounds_same_target_site(
++	"mp_retake_max_consecutive_rounds_same_target_site",
++	"2",
++	FCVAR_REPLICATED | FCVAR_RELEASE,
++	"Limit the number of consecutive rounds targeting the same site." );
++
++// Technical timeout cvars
++ConVar mp_technical_timeout_duration_s(
++	"mp_technical_timeout_duration_s",
++	"0",
++	FCVAR_REPLICATED | FCVAR_GAMEDLL | FCVAR_RELEASE,
++	"How many seconds is a full technical timeout?" );
++
++ConVar mp_technical_timeout_per_team(
++	"mp_technical_timeout_per_team",
++	"0",
++	FCVAR_REPLICATED | FCVAR_GAMEDLL | FCVAR_RELEASE,
++	"How many technical timeouts are there per team?" );
++
++// Bot behavior-tree cvar
++ConVar mp_bot_ai_bt(
++	"mp_bot_ai_bt",
++	"",
++	FCVAR_GAMEDLL | FCVAR_RELEASE,
++	"Use the specified behavior tree file to drive the bot behavior." );
++
++// Versus screen cvar
++ConVar sv_versus_screen_scene_id(
++	"sv_versus_screen_scene_id",
++	"0",
++	FCVAR_RELEASE,
++	"Determines which scene is used for the versus screen." );
++
++
++
++
+ 
+ 	ConVar mp_guardian_loc_override(
+ 		"mp_guardian_loc_override",
+@@ -3420,6 +3693,11 @@
+ 		"4",
+ 		FCVAR_REPLICATED | FCVAR_RELEASE,
+ 		"", true, 0, false, -1 );
++	ConVar mp_consecutive_loss_aversion(
++		"mp_consecutive_loss_aversion",
++		"1",
++		FCVAR_REPLICATED | FCVAR_RELEASE,
++		"" );
+ 
+ 
+ 
+@@ -4387,6 +4665,8 @@
+ 
+ 		m_nTerroristTimeOuts = mp_team_timeout_max.GetInt();
+ 		m_nCTTimeOuts = mp_team_timeout_max.GetInt();
++		m_nTerroristTechnicalTimeOuts = mp_technical_timeout_per_team.GetInt();
++		m_nCTTechnicalTimeOuts = mp_technical_timeout_per_team.GetInt();
+ 
+ 		m_flTerroristTimeOutRemaining = mp_team_timeout_time.GetInt();
+ 		m_flCTTimeOutRemaining = mp_team_timeout_time.GetInt();
+@@ -4460,6 +4740,7 @@
+ 		m_bVoiceWonMatchBragFired = false;
+ 
+ 		m_iLoserBonus = 0;
++		m_iLoserMostRecentTeam = 0;
+ 
+ 		m_iHostagesRescued = 0;
+ 		m_iHostagesTouched = 0;
+@@ -4755,7 +5036,7 @@
+ 
+ 		if ( const char* szMapNameBase = V_GetFileName( STRING(gpGlobals->mapname) ) )
+ 		{
+-			if ( (IsPlayingCustomGametype() ) 
++			if ( sv_autoexec_mapname_cfg.GetBool() && (IsPlayingCustomGametype() ) 
+ 				&& filesystem->FileExists( UTIL_VarArgs( "maps/cfg/%s.cfg", szMapNameBase ) ) )
+ 			{
+ 				// Execute a map specific cfg file to define the rules
+@@ -6011,6 +6292,7 @@
+ 
+         // [tj] The number of enemy players this explosion killed
+         int numberOfEnemyPlayersKilledByThisExplosion = 0;
++        int numberOfEnemyPlayersDamagedByThisGrenade = 0;
+         
+         // [tj] who we award the achievement to if enough players are killed
+         CCSPlayer* pCSExplosionAttacker = ToCSPlayer(info.GetAttacker());
+@@ -6210,6 +6492,7 @@
+                             pCSExplosionVictim->GetTeamNumber() != pCSExplosionAttacker->GetTeamNumber() )
+                         {
+                             CCS_GameStats.IncrementStat(pCSExplosionAttacker, CSSTAT_GRENADE_DAMAGE, static_cast<int>(adjustedInfo.GetDamage()));
++                            numberOfEnemyPlayersDamagedByThisGrenade++;
+                         }
+                     }
+                 }
+@@ -6240,6 +6523,26 @@
+             }
+         }
+ 
++        if ( pCSExplosionAttacker && isGrenade )
++        {
++            pCSExplosionAttacker->m_iMatchStats_UtilityCount_Total++;
++            if ( numberOfEnemyPlayersDamagedByThisGrenade > 0 )
++            {
++                pCSExplosionAttacker->m_iMatchStats_UtilitySuccesses_Total++;
++                pCSExplosionAttacker->m_iMatchStats_UtilityEnemies_Total += numberOfEnemyPlayersDamagedByThisGrenade;
++            }
++
++            if ( pCSExplosionAttacker->GetHumanPlayerAccountID() )
++            {
++                if ( CCSGameRules::CQMMPlayerData_t *pQMM = QueuedMatchmakingPlayersDataFind( pCSExplosionAttacker->GetHumanPlayerAccountID() ) )
++                {
++                    pQMM->m_iMatchStats_UtilityCount_Total = pCSExplosionAttacker->m_iMatchStats_UtilityCount_Total;
++                    pQMM->m_iMatchStats_UtilitySuccesses_Total = pCSExplosionAttacker->m_iMatchStats_UtilitySuccesses_Total;
++                    pQMM->m_iMatchStats_UtilityEnemies_Total = pCSExplosionAttacker->m_iMatchStats_UtilityEnemies_Total;
++                }
++            }
++        }
++
+         // [tj] Depending on which type of explosion it was, award the appropriate achievement.
+         if ( pCSExplosionAttacker && isGrenade && numberOfEnemyPlayersKilledByThisExplosion >= AchievementConsts::GrenadeMultiKill_MinKills )
+         {
+@@ -6361,6 +6664,11 @@
+ 		CBaseEntity *pKiller = info.GetAttacker();
+ 		CBasePlayer *pScorer = GetDeathScorer( pKiller, pInflictor );
+ 
++		if ( pScorer == NULL && pKiller == NULL && info.HasCachedAttackerUserID() )
++		{
++			killer_ID = info.GetCachedAttackerUserID();
++		}
++
+ 		bool bHeadshot = false;
+ 
+ 		const CEconItemView* pInflictorView = nullptr;
+@@ -6405,13 +6713,22 @@
+ 
+ 			if ( pInflictor == pScorer )
+ 			{
+-				// Hitscan damage can name the player as its inflictor.
+-				CBaseCombatWeapon *pInflictorWeapon = pKillingWeapon ? pKillingWeapon : pScorer->GetActiveWeapon();
+-				if ( pInflictorWeapon )
++				if ( g_pGameTypes->GetCurrentGameType() == CS_GameType_FreeForAll &&
++					 g_pGameTypes->GetCurrentGameMode() == CS_GameMode::FreeForAll_Survival &&
++					 ( info.GetDamageType() & DMG_FALL ) )
+ 				{
+-					killer_weapon_name = pInflictorWeapon->GetClassname();
+-					pInflictorView = pInflictorWeapon->GetEconItemView();
+-					pDeathWeapon = dynamic_cast< CWeaponCSBase * >( pInflictorWeapon );
++					killer_weapon_name = "stomp_damage";
++				}
++				else
++				{
++					// Hitscan damage can name the player as its inflictor.
++					CBaseCombatWeapon *pInflictorWeapon = pKillingWeapon ? pKillingWeapon : pScorer->GetActiveWeapon();
++					if ( pInflictorWeapon )
++					{
++						killer_weapon_name = pInflictorWeapon->GetClassname();
++						pInflictorView = pInflictorWeapon->GetEconItemView();
++						pDeathWeapon = dynamic_cast< CWeaponCSBase * >( pInflictorWeapon );
++					}
+ 				}
+ 			}
+ 		}
+@@ -6485,23 +6802,6 @@
+ 		CCSPlayer *pCSScorer = ToCSPlayer( pScorer );
+ 		if ( pCSScorer && pCSScorer->GetFlashBangEffectStrength() > 0.5f )
+ 			event->SetBool( "attackerblind", true );
+-
+-		// Use the scorer's ground flag at death for gun, knife, and taser kills.
+-		if ( pCSVictim && !V_strcmp( szEventName, "player_death" ) )
+-		{
+-			CWeaponCSBase *pAirKillWeapon = NULL;
+-			if ( pCSScorer && pInflictor )
+-			{
+-				if ( pInflictor == pScorer )
+-					pAirKillWeapon = pKillingWeapon ? pKillingWeapon : pCSScorer->GetActiveCSWeapon();
+-				else
+-					pAirKillWeapon = dynamic_cast< CWeaponCSBase * >( pInflictor );
+-			}
+-			const CSWeaponType airKillWeaponType = pAirKillWeapon ? pAirKillWeapon->GetWeaponType() : WEAPONTYPE_UNKNOWN;
+-			event->SetBool( "inair", pCSScorer &&
+-				( IsGunWeapon( airKillWeaponType ) || airKillWeaponType == WEAPONTYPE_KNIFE || airKillWeaponType == WEAPONTYPE_TASER ) &&
+-				!( pCSScorer->GetFlags() & FL_ONGROUND ) );
+-		}
+ 
+ 		return event;
+ 	}
+@@ -6726,6 +7026,22 @@
+ 			}
+ 
+             BaseClass::PlayerKilled( pVictim, info );
++
++			if ( pCSScorer && pCSScorer != pCSVictim && numPointsForPlayerKill >= 0 && pCSScorer->GetKillStreak() > 0 &&
++				g_pGameTypes->GetCurrentGameType() == CS_GameType_GunGame )
++			{
++				int nHealthshotKillCount = 0;
++				if ( g_pGameTypes->GetCurrentGameMode() == CS_GameMode::GunGame_Progressive )
++					nHealthshotKillCount = mp_ggprogressive_healthshot_killcount.GetInt();
++				else if ( g_pGameTypes->GetCurrentGameMode() == CS_GameMode::GunGame_Deathmatch )
++					nHealthshotKillCount = mp_tdm_healthshot_killcount.GetInt();
++
++				if ( nHealthshotKillCount > 0 && ( pCSScorer->GetKillStreak() % nHealthshotKillCount ) == 0 &&
++					!pCSScorer->Weapon_OwnsThisType( "weapon_healthshot" ) )
++				{
++					pCSScorer->GiveNamedItem( "weapon_healthshot" );
++				}
++			}
+         }
+ 
+         // check for team-killing, and give monetary rewards/penalties
+@@ -6876,6 +7192,83 @@
+ 				{
+ 					UTIL_RadioFromRandomPlayer( CSGameRules()->GetCoopHumanTeamNumber(), radioMsg, "" );
+ 				}
++			}
++		}
++
++		// 2023: entry / 1v1 / 1v2 per-player match stats are recorded after the kill.
++		if ( !IsWarmupPeriod() && pCSScorer && pCSVictim && ( pCSScorer != pCSVictim ) &&
++			( pCSScorer->GetTeamNumber() != pCSVictim->GetTeamNumber() ) )
++		{
++			int nAlive[ 4 ] = { 0, 0, 0, 0 };
++			int nDead[ 4 ] = { 0, 0, 0, 0 };
++			for ( int i = 1; i <= gpGlobals->maxClients; ++i )
++			{
++				CCSPlayer *pOther = ToCSPlayer( UTIL_PlayerByIndex( i ) );
++				if ( !pOther )
++					continue;
++				int nTeam = pOther->GetTeamNumber();
++				if ( nTeam < 0 || nTeam >= 4 )
++					continue;
++				if ( pOther->IsAlive() )
++					nAlive[ nTeam ]++;
++				else
++					nDead[ nTeam ]++;
++			}
++
++			const int nVictimTeam = pCSVictim->GetTeamNumber();
++			const int nAttackerTeam = pCSScorer->GetTeamNumber();
++			if ( nVictimTeam >= 0 && nVictimTeam < 4 && nAttackerTeam >= 0 && nAttackerTeam < 4 )
++			{
++				// PlayerKilled is called before Event_Killed marks the victim dead.
++				if ( pCSVictim->IsAlive() )
++				{
++					nAlive[ nVictimTeam ]--;
++					nDead[ nVictimTeam ]++;
++				}
++
++				if ( nDead[ nVictimTeam ] == 1 && nDead[ nAttackerTeam ] == 0 )
++				{
++					pCSVictim->m_iMatchStats_EntryCount_Total++;
++					pCSScorer->m_iMatchStats_EntryCount_Total++;
++					pCSScorer->m_iMatchStats_EntryWins_Total++;
++				}
++
++				if ( nAlive[ nVictimTeam ] == 0 && nAlive[ nAttackerTeam ] < 3 )
++				{
++					if ( nAlive[ nAttackerTeam ] == 2 )
++						pCSVictim->m_iMatchStats_1v2Count_Total++;
++					else if ( nAlive[ nAttackerTeam ] == 1 )
++						pCSVictim->m_iMatchStats_1v1Count_Total++;
++
++					if ( pCSScorer->m_iNumRoundKills == 1 )
++					{
++						pCSScorer->m_iMatchStats_1v1Wins_Total++;
++						pCSScorer->m_iMatchStats_1v1Count_Total++;
++					}
++					else if ( pCSScorer->m_iNumRoundKills > 1 )
++					{
++						pCSScorer->m_iMatchStats_1v2Wins_Total++;
++						pCSScorer->m_iMatchStats_1v2Count_Total++;
++					}
++				}
++
++				auto syncNewStats = [this]( CCSPlayer *pPlayer )
++				{
++					if ( pPlayer && pPlayer->GetHumanPlayerAccountID() )
++					{
++						if ( CCSGameRules::CQMMPlayerData_t *pQMM = QueuedMatchmakingPlayersDataFind( pPlayer->GetHumanPlayerAccountID() ) )
++						{
++							pQMM->m_iMatchStats_1v1Count_Total = pPlayer->m_iMatchStats_1v1Count_Total;
++							pQMM->m_iMatchStats_1v1Wins_Total = pPlayer->m_iMatchStats_1v1Wins_Total;
++							pQMM->m_iMatchStats_1v2Count_Total = pPlayer->m_iMatchStats_1v2Count_Total;
++							pQMM->m_iMatchStats_1v2Wins_Total = pPlayer->m_iMatchStats_1v2Wins_Total;
++							pQMM->m_iMatchStats_EntryCount_Total = pPlayer->m_iMatchStats_EntryCount_Total;
++							pQMM->m_iMatchStats_EntryWins_Total = pPlayer->m_iMatchStats_EntryWins_Total;
++						}
++					}
++				};
++				syncNewStats( pCSVictim );
++				syncNewStats( pCSScorer );
+ 			}
+ 		}
+     }
+@@ -8298,7 +8691,9 @@
+ 		int nTeamCashAwardLoserConsecutiveRoundsBonus = TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS );
+         if (m_iRoundWinStatus == WINNER_TER) // terrorists won
+         {
+-            m_iNumConsecutiveTerroristLoses = 0;	// reset their streak
++            m_iNumConsecutiveTerroristLoses = mp_consecutive_loss_aversion.GetBool()
++                ? Max( 0, m_iNumConsecutiveTerroristLoses.Get() - 1 )
++                : 0;	// reset their streak
+ 
+ 			m_iLoserBonus = nTeamCashAwardLoserBonus +
+ 				m_iNumConsecutiveCTLoses * nTeamCashAwardLoserConsecutiveRoundsBonus;
+@@ -8308,7 +8703,9 @@
+         }
+         else if (m_iRoundWinStatus == WINNER_CT) // CT Won
+         {
+-            m_iNumConsecutiveCTLoses = 0;	// reset their streak
++            m_iNumConsecutiveCTLoses = mp_consecutive_loss_aversion.GetBool()
++                ? Max( 0, m_iNumConsecutiveCTLoses.Get() - 1 )
++                : 0;	// reset their streak
+             
+ 			m_iLoserBonus = nTeamCashAwardLoserBonus +
+ 				m_iNumConsecutiveTerroristLoses * nTeamCashAwardLoserConsecutiveRoundsBonus;
+@@ -8662,6 +9059,8 @@
+ 
+ 			m_nTerroristTimeOuts = mp_team_timeout_max.GetInt();
+ 			m_nCTTimeOuts = mp_team_timeout_max.GetInt();
++			m_nTerroristTechnicalTimeOuts = mp_technical_timeout_per_team.GetInt();
++			m_nCTTechnicalTimeOuts = mp_technical_timeout_per_team.GetInt();
+ 
+ 			m_flTerroristTimeOutRemaining = mp_team_timeout_time.GetInt();
+ 			m_flCTTimeOutRemaining = mp_team_timeout_time.GetInt();
+@@ -9210,6 +9609,29 @@
+ 			fmtHostagePositions.Access()[ fmtHostagePositions.Length() - 1 ] = '\'';
+ 			fmtHostagePositions.AppendFormat( "\n" );
+ 			ConMsg( "%s", fmtHostagePositions.Access() );
++		}
++
++		// Optional explicit hostage spawn positions in x y z form
++		if ( mp_hostages_spawn_force_positions_xyz.GetString()[0] && g_Hostages.Count() > 0 )
++		{
++			CUtlVector< char* > vecHostagePositions;
++			V_SplitString( mp_hostages_spawn_force_positions_xyz.GetString(), ",", vecHostagePositions );
++			FOR_EACH_VEC( vecHostagePositions, i )
++			{
++				if ( i >= g_Hostages.Count() )
++					break;
++				float flX = 0.0f, flY = 0.0f, flZ = 0.0f;
++				if ( sscanf( vecHostagePositions[i], "%f %f %f", &flX, &flY, &flZ ) == 3 )
++				{
++					CHostage *pHostage = g_Hostages[i];
++					if ( pHostage )
++					{
++						pHostage->SetAbsOrigin( Vector( flX, flY, flZ ) );
++						pHostage->SetAbsVelocity( vec3_origin );
++					}
++				}
++			}
++			vecHostagePositions.PurgeAndDeleteElements();
+ 		}
+ 
+ 		// this needs to happen before we cleanup the map or we won't have a mission manager!
+@@ -10366,14 +10788,14 @@
+ 						GetGlobalTeam( TEAM_CT )->ResetTeamLeaders();
+ 						GetGlobalTeam( TEAM_TERRORIST )->ResetTeamLeaders();
+ 
+-						m_flRestartRoundTime = gpGlobals->curtime + g_flWarmupToFreezetimeDelay;/*4.0*/;
++						m_flRestartRoundTime = gpGlobals->curtime + sv_warmup_to_freezetime_delay.GetInt();/*4.0*/;
+ 						m_bCompleteReset = true;
+ 						m_bGameRestart = true;
+ 						FreezePlayers();
+ 
+ 						if ( IsPlayingSurvival() )
+ 						{
+-							m_SurvivalRules.DoPlayerExitWarmupTransition( g_flWarmupToFreezetimeDelay );
++							m_SurvivalRules.DoPlayerExitWarmupTransition( sv_warmup_to_freezetime_delay.GetInt() );
+ 						}
+ 
+ 						CCSPlayerResource *pResource = dynamic_cast< CCSPlayerResource * >( g_pPlayerResource );
+@@ -12175,7 +12597,7 @@
+ 
+ 				int nBonusScore;
+ 				int nWeaponScore = GetWeaponScoreForDeathmatch( iWepSlot, &nBonusScore );
+-				if ( pPlayer->AddDeathmatchKillScore( nWeaponScore, nBonusScore, iWepSlot ) <= 0 )
++				if ( mp_dm_teammode.GetInt() < 2 && pPlayer->AddDeathmatchKillScore( nWeaponScore, nBonusScore, iWepSlot ) <= 0 )
+ 				{
+ 					pPlayer->AddContributionScore( contributionscore_kill.GetInt() );
+ 				}
+@@ -12192,11 +12614,32 @@
+ 
+ 					if ( nScore + nBonus > 0 )
+ 					{
++						int nPlayerTeamScoreBefore = -1;
++						int nEnemyTeamScoreBefore = -1;
++						if ( pPlayer->GetTeamNumber() == TEAM_TERRORIST )
++						{
++							nPlayerTeamScoreBefore = m_match.GetTerroristScore();
++							nEnemyTeamScoreBefore = m_match.GetCTScore();
++						}
++						else if ( pPlayer->GetTeamNumber() == TEAM_CT )
++						{
++							nPlayerTeamScoreBefore = m_match.GetCTScore();
++							nEnemyTeamScoreBefore = m_match.GetTerroristScore();
++						}
++
++						if ( mp_dm_teammode.GetInt() > 1 )
++						{
++							pPlayer->AddDeathmatchKillScore( nScore, nBonus, iWepSlot );
++						}
++
+ 						// Score points
+-						if ( pPlayer->GetTeamNumber() == TEAM_TERRORIST )
+-							m_match.AddTerroristBonusPoints( nScore + nBonus );
+-						else if ( pPlayer->GetTeamNumber() == TEAM_CT )
+-							m_match.AddCTBonusPoints( nScore + nBonus );
++						if ( !IsWarmupPeriod() )
++						{
++							if ( pPlayer->GetTeamNumber() == TEAM_TERRORIST )
++								m_match.AddTerroristBonusPoints( nScore + nBonus );
++							else if ( pPlayer->GetTeamNumber() == TEAM_CT )
++								m_match.AddCTBonusPoints( nScore + nBonus );
++						}
+ 						
+ 						const char* szVictimName = pVictim ? pVictim->GetPlayerName() : "unknown";
+ 
+@@ -12227,6 +12670,129 @@
+ 						{
+ 							const char* szToken = ( nScore == 1 ) ? "#Player_Team_Award_Killed_Enemy" : "#Player_Team_Award_Killed_Enemy_Plural";
+ 							ClientPrint( pPlayer, HUD_PRINTTALK, szToken, szScore, szVictimName );
++						}
++
++						// [2023] Team Deathmatch frag limit and milestone feedback
++						if ( m_iRoundWinStatus != WINNER_NONE )
++							return;
++
++						if ( fraglimit.GetInt() >= 1 )
++						{
++							const int nFragLimit = fraglimit.GetInt();
++							int nWinningTeam = TEAM_INVALID;
++							if ( m_match.GetTerroristScore() >= nFragLimit )
++							{
++								nWinningTeam = TEAM_TERRORIST;
++								TerminateRound( mp_round_restart_delay.GetFloat(), Terrorists_Win );
++							}
++							else if ( m_match.GetCTScore() >= nFragLimit )
++							{
++								nWinningTeam = TEAM_CT;
++								TerminateRound( mp_round_restart_delay.GetFloat(), CTs_Win );
++							}
++
++							const char *pszMilestone = NULL;
++							bool bBragRadio = false;
++							bool bWonRoundRadio = false;
++
++							if ( nWinningTeam == TEAM_INVALID )
++							{
++								if ( !IsWarmupPeriod() )
++								{
++									const int nTeamScore = ( pPlayer->GetTeamNumber() == TEAM_CT ) ? m_match.GetCTScore() : m_match.GetTerroristScore();
++									const int nFragsLeft = nFragLimit - nTeamScore;
++									if ( nFragsLeft == 1 )
++										pszMilestone = "onefragleft";
++									else if ( nFragsLeft == 3 )
++										pszMilestone = "threefragsleft";
++									else if ( nFragsLeft == 10 )
++										pszMilestone = "tenfragsleft";
++									else
++									{
++										if ( nPlayerTeamScoreBefore == 0 && nEnemyTeamScoreBefore == 0 )
++										{
++											pszMilestone = "firstkill";
++											mTeamDMLastWinningTeamNumber = pPlayer->GetTeamNumber();
++										}
++										else
++										{
++											if ( nPlayerTeamScoreBefore < nFragLimit / 2 &&
++												nFragLimit / 2 <= nTeamScore &&
++												nEnemyTeamScoreBefore < nFragLimit / 2 )
++											{
++												pszMilestone = "halfway";
++											}
++
++											if ( nPlayerTeamScoreBefore <= nEnemyTeamScoreBefore &&
++												nEnemyTeamScoreBefore < nTeamScore &&
++												pPlayer->GetTeamNumber() != mTeamDMLastWinningTeamNumber )
++											{
++												pszMilestone = "lead";
++												mTeamDMLastWinningTeamNumber = pPlayer->GetTeamNumber();
++											}
++
++											if ( nFragsLeft <= nFragLimit / 2 &&
++												nFragLimit / 2 < nBonus + nFragsLeft + nScore )
++											{
++												bBragRadio = true;
++											}
++										}
++									}
++								}
++							}
++							else
++							{
++								bWonRoundRadio = true;
++								m_bVoiceWonMatchBragFired = true;
++								m_match.SetPhase( GAMEPHASE_MATCH_ENDED );
++								m_flRestartRoundTime = gpGlobals->curtime + mp_round_restart_delay.GetInt();
++
++								const char *teamName = "UNKNOWN";
++								CTeam *pTeam = GetGlobalTeam( pPlayer->GetTeamNumber() );
++								if ( pTeam )
++									teamName = pTeam->GetName();
++								UTIL_LogPrintf( "\"%s<%i><%s><%s>\" triggered \"Intermission_TeamScore_Limit\"\n",
++									pPlayer->GetPlayerName(),
++									pPlayer->GetUserID(),
++									pPlayer->GetNetworkIDString(),
++									teamName );
++
++								GoToIntermission( false );
++							}
++
++							if ( bBragRadio )
++								pPlayer->Radio( "OnARollBrag", NULL, true );
++							else if ( bWonRoundRadio )
++								pPlayer->Radio( "WonRound", NULL, true );
++
++							if ( pszMilestone )
++							{
++								if ( gpGlobals->curtime > mTeamDMLastThinkTime + 5.0f && !IsWarmupPeriod() )
++								{
++									mTeamDMLastThinkTime = gpGlobals->curtime;
++									const int nPlayerTeam = pPlayer->GetTeamNumber();
++									const int nEnemyTeam = ( nPlayerTeam != TEAM_CT ) ? TEAM_CT : TEAM_TERRORIST;
++									char szPlayerTeamSound[128];
++									char szEnemyTeamSound[128];
++									V_sprintf_safe( szPlayerTeamSound, "Felix.TDM_pt_%s", pszMilestone );
++									V_sprintf_safe( szEnemyTeamSound, "Felix.TDM_et_%s", pszMilestone );
++
++									for ( int i = 1; i <= MAX_PLAYERS; ++i )
++									{
++										CCSPlayer *pOther = ToCSPlayer( UTIL_PlayerByIndex( i ) );
++										if ( !pOther )
++											continue;
++										if ( pOther->GetTeamNumber() != nPlayerTeam && pOther->GetTeamNumber() != nEnemyTeam )
++											continue;
++
++										CRecipientFilter filter;
++										filter.AddRecipient( pOther );
++										filter.MakeReliable();
++										const char *pszSound = ( pOther->GetTeamNumber() == nPlayerTeam ) ? szPlayerTeamSound : szEnemyTeamSound;
++										CBaseEntity::EmitSound( filter, pOther->entindex(), pszSound );
++									}
++								}
++							}
+ 						}
+ 					}
+ 				}
+@@ -13729,6 +14295,9 @@
+ 		int nTemp = m_nTerroristTimeOuts;
+ 		m_nTerroristTimeOuts = m_nCTTimeOuts;
+ 		m_nCTTimeOuts = nTemp;
++		nTemp = m_nTerroristTechnicalTimeOuts;
++		m_nTerroristTechnicalTimeOuts = m_nCTTechnicalTimeOuts;
++		m_nCTTechnicalTimeOuts = nTemp;
+ 
+ 		g_voteControllerT->EndVoteImmediately();
+ 		g_voteControllerCT->EndVoteImmediately();
+@@ -14186,6 +14755,16 @@
+ 																	( nStartLossStreak * TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS ) ) )
+ 												: kvSaveFile->GetInt( "History/LoserBonus" );
+ 
++			m_iLoserMostRecentTeam = 0;
++			if ( !bResetPlayerAccounts )
++			{
++				const char *pszLoserMostRecentTeam = kvSaveFile->GetString( "History/LoserMostRecentTeam", "" );
++				if ( pszLoserMostRecentTeam && pszLoserMostRecentTeam[ 0 ] == 'C' )
++					m_iLoserMostRecentTeam = TEAM_CT;
++				else if ( pszLoserMostRecentTeam && pszLoserMostRecentTeam[ 0 ] == 'T' )
++					m_iLoserMostRecentTeam = TEAM_TERRORIST;
++			}
++
+ 			// Reset hostage spawn indices
+ 			m_arrSelectedHostageSpawnIndices.RemoveAll();
+ 			if ( char const *szHostageSpawnIndices = kvSaveFile->GetString( "History/HostageSpawnIndices", NULL ) )
+@@ -14259,8 +14838,42 @@
+ 			m_iMatchStats_PlayersAlive_CT.GetForModify( r ) = kvSaveFile->GetInt( szKey );
+ 		}
+ 
+-		m_nTerroristTimeOuts = kvSaveFile->GetInt( "Timeouts/Terrorist" );
+-		m_nCTTimeOuts = kvSaveFile->GetInt( "Timeouts/CT" );
++		{
++			int nTeam1TimeOuts = kvSaveFile->GetInt( "Timeouts/team1", -1 );
++			int nTeam2TimeOuts = kvSaveFile->GetInt( "Timeouts/team2", -1 );
++			if ( nTeam1TimeOuts >= 0 || nTeam2TimeOuts >= 0 )
++			{
++				nTeam1TimeOuts = MAX( 0, nTeam1TimeOuts );
++				nTeam2TimeOuts = MAX( 0, nTeam2TimeOuts );
++				if ( bAreTeamsPlayingSwitchedSides )
++				{
++					m_nTerroristTimeOuts = nTeam1TimeOuts;
++					m_nCTTimeOuts = nTeam2TimeOuts;
++				}
++				else
++				{
++					m_nTerroristTimeOuts = nTeam2TimeOuts;
++					m_nCTTimeOuts = nTeam1TimeOuts;
++				}
++			}
++			else
++			{
++				m_nTerroristTimeOuts = kvSaveFile->GetInt( "Timeouts/Terrorist" );
++				m_nCTTimeOuts = kvSaveFile->GetInt( "Timeouts/CT" );
++			}
++			int nTeam1TechnicalTimeOuts = kvSaveFile->GetInt( "Timeouts/technical/team1", 0 );
++			int nTeam2TechnicalTimeOuts = kvSaveFile->GetInt( "Timeouts/technical/team2", 0 );
++			if ( bAreTeamsPlayingSwitchedSides )
++			{
++				m_nTerroristTechnicalTimeOuts = nTeam1TechnicalTimeOuts;
++				m_nCTTechnicalTimeOuts = nTeam2TechnicalTimeOuts;
++			}
++			else
++			{
++				m_nTerroristTechnicalTimeOuts = nTeam2TechnicalTimeOuts;
++				m_nCTTechnicalTimeOuts = nTeam1TechnicalTimeOuts;
++			}
++		}
+ 
+ 		// Now assign the players to correct teams with correct stats
+ 		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+@@ -14281,7 +14894,18 @@
+ 					}
+ 					if ( !kvPlayerData )
+ 					{
+-						Warning( "Server checkpoint has no information for player %u: %s\n", steamIdHumanPlayer.GetAccountID(), pPlayer->GetPlayerName() );
++						KeyValues *kvCoachData = kvSaveFile->FindKey( CFmtStr( "Coaches/%u", steamIdHumanPlayer.GetAccountID() ), false );
++						if ( kvCoachData )
++						{
++							int iCoachTeam = kvCoachData->GetInt();
++							pPlayer->HandleCommand_JoinTeam( TEAM_SPECTATOR );
++							pPlayer->HandleCommand_JoinClass();
++							pPlayer->m_iCoachingTeam = iCoachTeam;
++						}
++						else
++						{
++							Warning( "Server checkpoint has no information for player %u: %s\n", steamIdHumanPlayer.GetAccountID(), pPlayer->GetPlayerName() );
++						}
+ 					}
+ 					else
+ 					{
+@@ -14292,6 +14916,7 @@
+ 
+ 						pPlayer->ResetFragCount();
+ 						pPlayer->SetEnemyKillTrackInfo( kvPlayerData->GetInt( "enemyKs" ), kvPlayerData->GetInt( "enemyHSs" ), kvPlayerData->GetInt( "enemy3Ks" ), kvPlayerData->GetInt( "enemy4Ks" ), kvPlayerData->GetInt( "enemy5Ks" ), kvPlayerData->GetInt( "enemyKAg" ) );
++						pPlayer->SetEnemy2Ks( kvPlayerData->GetInt( "enemy2Ks" ) );
+ 						pPlayer->m_unTotalRoundDamageDealt = kvPlayerData->GetInt( "enemyDamageDealt" );
+ 						pPlayer->SetEnemyFirstKills( kvPlayerData->GetInt( "firstKs" ), kvPlayerData->GetInt( "clutchKs" ) );
+ 						pPlayer->SetEnemyWeaponKills( kvPlayerData->GetInt( "kills_weapon_pistol" ), kvPlayerData->GetInt( "kills_weapon_sniper" ) );
+@@ -14319,14 +14944,19 @@
+ 						pPlayer->RemoveAllItems( true );
+ 						if ( !bResetPlayerAccounts )
+ 						{
+-							for ( KeyValues *kvItem = kvPlayerData->FindKey( "Items" )->GetFirstValue(); kvItem; kvItem = kvItem->GetNextValue() )
++							if ( KeyValues *kvItems = kvPlayerData->FindKey( "Items" ) )
+ 							{
+-								pPlayer->GiveNamedItem( kvItem->GetString() );
++								for ( KeyValues *kvItem = kvItems->GetFirstValue(); kvItem; kvItem = kvItem->GetNextValue() )
++								{
++									pPlayer->GiveNamedItem( kvItem->GetString() );
++								}
+ 							}
+ 
+ 							pPlayer->SetArmorValue( kvPlayerData->GetInt( "armor" ) );
+ 							pPlayer->m_bHasHelmet = kvPlayerData->GetBool( "helmet" );
+ 							pPlayer->m_bHasHeavyArmor = kvPlayerData->GetBool( "heavyassaultsuit", false ); // m_bHasHeavyAssaultSuit
++							pPlayer->m_bHasExoJump = kvPlayerData->GetBool( "exojump" );
++							pPlayer->m_flLastExoJumpTime = pPlayer->m_bHasExoJump ? gpGlobals->curtime : 0.0f;
+ 
+ 							if ( kvPlayerData->GetBool( "defusekit" ) && ( pPlayer->GetTeamNumber() == TEAM_CT ) )
+ 								pPlayer->GiveDefuser();
+@@ -14389,6 +15019,17 @@
+ 						pPlayer->m_iMatchStats_CashEarned_Total =				kvPlayerData->GetInt( "MatchStats/Totals/CashEarned" );
+ 						pPlayer->m_iMatchStats_UtilityDamage_Total =			kvPlayerData->GetInt( "MatchStats/Totals/UtilityDamage" );
+ 						pPlayer->m_iMatchStats_EnemiesFlashed_Total =			kvPlayerData->GetInt( "MatchStats/Totals/EnemiesFlashed" );
++						pPlayer->m_iMatchStats_UtilityCount_Total =			kvPlayerData->GetInt( "MatchStats/Totals/UtilityCount" );
++						pPlayer->m_iMatchStats_UtilitySuccesses_Total =		kvPlayerData->GetInt( "MatchStats/Totals/UtilitySuccesses" );
++						pPlayer->m_iMatchStats_UtilityEnemies_Total =		kvPlayerData->GetInt( "MatchStats/Totals/UtilityEnemies" );
++						pPlayer->m_iMatchStats_FlashCount_Total =			kvPlayerData->GetInt( "MatchStats/Totals/FlashCount" );
++						pPlayer->m_iMatchStats_FlashSuccesses_Total =		kvPlayerData->GetInt( "MatchStats/Totals/FlashSuccesses" );
++						pPlayer->m_iMatchStats_1v1Count_Total =				kvPlayerData->GetInt( "MatchStats/Totals/1v1Count" );
++						pPlayer->m_iMatchStats_1v1Wins_Total =				kvPlayerData->GetInt( "MatchStats/Totals/1v1Wins" );
++						pPlayer->m_iMatchStats_1v2Count_Total =				kvPlayerData->GetInt( "MatchStats/Totals/1v2Count" );
++						pPlayer->m_iMatchStats_1v2Wins_Total =				kvPlayerData->GetInt( "MatchStats/Totals/1v2Wins" );
++						pPlayer->m_iMatchStats_EntryCount_Total =			kvPlayerData->GetInt( "MatchStats/Totals/EntryCount" );
++						pPlayer->m_iMatchStats_EntryWins_Total =			kvPlayerData->GetInt( "MatchStats/Totals/EntryWins" );
+ 
+ 						for ( int r = 0; r < SCHEMA_BASE_ITEM_MAX; r++ )
+ 						{
+@@ -14468,7 +15109,291 @@
+ 
+ 	void CCSGameRules::SaveRoundDataInformation( char const *szFilenameOverride )
+ 	{
+-	/** Removed for partner depot **/
++		KeyValues *kvSaveFile = new KeyValues( "SaveFile" );
++		KeyValues::AutoDelete autodelete_kvSaveFile( kvSaveFile );
++		autodelete_kvSaveFile->UsesEscapeSequences( true );
++
++		struct tm tmNow;
++		Plat_GetLocalTime( &tmNow );
++
++		char szTimestamp[ 64 ];
++		Q_snprintf( szTimestamp, sizeof( szTimestamp ), "%04d-%02d-%02d %02d:%02d:%02d",
++			tmNow.tm_year + 1900, tmNow.tm_mon + 1, tmNow.tm_mday, tmNow.tm_hour, tmNow.tm_min, tmNow.tm_sec );
++		kvSaveFile->SetString( "timestamp", szTimestamp );
++
++		const bool bAreTeamsPlayingSwitchedSides = AreTeamsPlayingSwitchedSides();
++		const int nRoundsPlayed = m_match.GetRoundsPlayed();
++		char szTeam1[ 128 ] = {};
++		char szTeam2[ 128 ] = {};
++		CTeam *pTeam1 = GetGlobalTeam( bAreTeamsPlayingSwitchedSides ? TEAM_TERRORIST : TEAM_CT );
++		CTeam *pTeam2 = GetGlobalTeam( bAreTeamsPlayingSwitchedSides ? TEAM_CT : TEAM_TERRORIST );
++		if ( pTeam1 )
++			V_strncpy( szTeam1, pTeam1->GetClanName(), sizeof( szTeam1 ) );
++		if ( pTeam2 )
++			V_strncpy( szTeam2, pTeam2->GetClanName(), sizeof( szTeam2 ) );
++		char szTeam1Clean[ 128 ] = {};
++		char szTeam2Clean[ 128 ] = {};
++		V_strncpy( szTeam1Clean, szTeam1, sizeof( szTeam1Clean ) );
++		V_strncpy( szTeam2Clean, szTeam2, sizeof( szTeam2Clean ) );
++		Helper_CleanupStringForSaveRoundDataInformation( szTeam1Clean );
++		Helper_CleanupStringForSaveRoundDataInformation( szTeam2Clean );
++
++		char szMap[ 128 ] = {};
++		const char *pszMap = STRING( gpGlobals->mapname );
++		if ( const char *pchSlash = strrchr( pszMap, '/' ) )
++			pszMap = pchSlash + 1;
++		if ( const char *pchSlash = strrchr( pszMap, '\\' ) )
++			pszMap = pchSlash + 1;
++		V_strncpy( szMap, pszMap, sizeof( szMap ) );
++		char szMapClean[ 128 ] = {};
++		V_strncpy( szMapClean, szMap, sizeof( szMapClean ) );
++		Helper_CleanupStringForSaveRoundDataInformation( szMapClean );
++
++		kvSaveFile->SetString( "team1", szTeam1 );
++		kvSaveFile->SetString( "team2", szTeam2 );
++		kvSaveFile->SetString( "map", szMap );
++
++		kvSaveFile->SetInt( "round", nRoundsPlayed );
++
++		const int nFirstHalfTeam1 = bAreTeamsPlayingSwitchedSides ? m_match.GetTerroristScoreFirstHalf() : m_match.GetCTScoreFirstHalf();
++		const int nFirstHalfTeam2 = bAreTeamsPlayingSwitchedSides ? m_match.GetCTScoreFirstHalf() : m_match.GetTerroristScoreFirstHalf();
++		const int nSecondHalfTeam1 = bAreTeamsPlayingSwitchedSides ? m_match.GetTerroristScoreSecondHalf() : m_match.GetCTScoreSecondHalf();
++		const int nSecondHalfTeam2 = bAreTeamsPlayingSwitchedSides ? m_match.GetCTScoreSecondHalf() : m_match.GetTerroristScoreSecondHalf();
++		const int nOvertimeTeam1 = bAreTeamsPlayingSwitchedSides ? m_match.GetTerroristScoreOvertime() : m_match.GetCTScoreOvertime();
++		const int nOvertimeTeam2 = bAreTeamsPlayingSwitchedSides ? m_match.GetCTScoreOvertime() : m_match.GetTerroristScoreOvertime();
++
++		kvSaveFile->SetInt( "FirstHalfScore/team1", nFirstHalfTeam1 );
++		kvSaveFile->SetInt( "FirstHalfScore/team2", nFirstHalfTeam2 );
++		kvSaveFile->SetInt( "SecondHalfScore/team1", nSecondHalfTeam1 );
++		kvSaveFile->SetInt( "SecondHalfScore/team2", nSecondHalfTeam2 );
++		kvSaveFile->SetInt( "OvertimeScore/team1", nOvertimeTeam1 );
++		kvSaveFile->SetInt( "OvertimeScore/team2", nOvertimeTeam2 );
++		kvSaveFile->SetInt( "OvertimeScore/OvertimeID", m_match.GetOvertimePlaying() );
++
++		kvSaveFile->SetInt( "History/NumConsecutiveTerroristLoses", m_iNumConsecutiveTerroristLoses.Get() );
++		kvSaveFile->SetInt( "History/NumConsecutiveCTLoses", m_iNumConsecutiveCTLoses.Get() );
++		kvSaveFile->SetInt( "History/ExtraAccountTerrorist", m_iAccountTerrorist );
++		kvSaveFile->SetInt( "History/ExtraAccountCT", m_iAccountCT );
++		kvSaveFile->SetInt( "History/LoserBonus", m_iLoserBonus );
++
++		const char *pszLoserMostRecentTeam = "";
++		if ( m_iLoserMostRecentTeam == TEAM_CT )
++			pszLoserMostRecentTeam = "C";
++		else if ( m_iLoserMostRecentTeam == TEAM_TERRORIST )
++			pszLoserMostRecentTeam = "T";
++		kvSaveFile->SetString( "History/LoserMostRecentTeam", pszLoserMostRecentTeam );
++
++		if ( m_arrSelectedHostageSpawnIndices.Count() > 0 )
++		{
++			char szHostageSpawnIndices[ 1024 ] = {};
++			int nOffset = 0;
++			FOR_EACH_VEC( m_arrSelectedHostageSpawnIndices, iHostage )
++			{
++				nOffset += V_snprintf( szHostageSpawnIndices + nOffset, sizeof( szHostageSpawnIndices ) - nOffset, "%s%d",
++					( iHostage > 0 ) ? "," : "", m_arrSelectedHostageSpawnIndices[ iHostage ] );
++			}
++			kvSaveFile->SetString( "History/HostageSpawnIndices", szHostageSpawnIndices );
++		}
++
++		for ( int r = 0; r < m_iMatchStats_RoundResults.Count(); ++r )
++		{
++			char szKey[ 64 ];
++			V_snprintf( szKey, sizeof( szKey ), "RoundResults/round%d", r + 1 );
++			kvSaveFile->SetInt( szKey, m_iMatchStats_RoundResults.Get( r ) );
++		}
++		for ( int r = 0; r < m_iMatchStats_PlayersAlive_T.Count(); ++r )
++		{
++			char szKey[ 64 ];
++			V_snprintf( szKey, sizeof( szKey ), "PlayersAliveT/round%d", r + 1 );
++			kvSaveFile->SetInt( szKey, m_iMatchStats_PlayersAlive_T.Get( r ) );
++		}
++		for ( int r = 0; r < m_iMatchStats_PlayersAlive_CT.Count(); ++r )
++		{
++			char szKey[ 64 ];
++			V_snprintf( szKey, sizeof( szKey ), "PlayersAliveCT/round%d", r + 1 );
++			kvSaveFile->SetInt( szKey, m_iMatchStats_PlayersAlive_CT.Get( r ) );
++		}
++
++		const int nTeam1TimeOuts = bAreTeamsPlayingSwitchedSides ? m_nTerroristTimeOuts.Get() : m_nCTTimeOuts.Get();
++		const int nTeam2TimeOuts = bAreTeamsPlayingSwitchedSides ? m_nCTTimeOuts.Get() : m_nTerroristTimeOuts.Get();
++		kvSaveFile->SetInt( "Timeouts/team1", nTeam1TimeOuts );
++		kvSaveFile->SetInt( "Timeouts/team2", nTeam2TimeOuts );
++
++		const int nTeam1TechnicalTimeOuts = bAreTeamsPlayingSwitchedSides ? m_nTerroristTechnicalTimeOuts : m_nCTTechnicalTimeOuts;
++		const int nTeam2TechnicalTimeOuts = bAreTeamsPlayingSwitchedSides ? m_nCTTechnicalTimeOuts : m_nTerroristTechnicalTimeOuts;
++		kvSaveFile->SetInt( "Timeouts/technical/team1", nTeam1TechnicalTimeOuts );
++		kvSaveFile->SetInt( "Timeouts/technical/team2", nTeam2TechnicalTimeOuts );
++
++		for ( int i = 1; i <= gpGlobals->maxClients; ++i )
++		{
++			CCSPlayer *pPlayer = ( CCSPlayer * )UTIL_PlayerByIndex( i );
++			if ( !pPlayer || !pPlayer->IsConnected() || pPlayer->IsBot() )
++				continue;
++
++			CSteamID steamIdHumanPlayer;
++			if ( !pPlayer->GetSteamID( &steamIdHumanPlayer ) )
++				continue;
++
++			const uint32 nAccountId = steamIdHumanPlayer.GetAccountID();
++			if ( nAccountId == 0 )
++				continue;
++
++			const int nTeam = pPlayer->GetTeamNumber();
++			if ( nTeam == TEAM_CT || nTeam == TEAM_TERRORIST )
++			{
++				const int iTeamOrder = ( ( pPlayer->GetTeamNumber() == TEAM_CT ) == bAreTeamsPlayingSwitchedSides ) ? 1 : 0;
++				char szBase[ 64 ];
++				V_snprintf( szBase, sizeof( szBase ), "PlayersOnTeam%d/%u", iTeamOrder + 1, nAccountId );
++				kvSaveFile->SetString( CFmtStr( "%s/name", szBase ), pPlayer->GetPlayerName() );
++
++				int nEnemyKs = 0, nEnemyHSs = 0, nEnemy3Ks = 0, nEnemy4Ks = 0, nEnemy5Ks = 0, nEnemyKAg = 0;
++				pPlayer->GetEnemyKillTrackInfo( nEnemyKs, nEnemyHSs, nEnemy3Ks, nEnemy4Ks, nEnemy5Ks, nEnemyKAg );
++
++				int nFirstKs = 0, nClutchKs = 0;
++				pPlayer->GetEnemyFirstKills( nFirstKs, nClutchKs );
++
++				int nPistolKills = 0, nSniperKills = 0;
++				pPlayer->GetEnemyWeaponKills( nPistolKills, nSniperKills );
++
++				kvSaveFile->SetInt( CFmtStr( "%s/enemyKs", szBase ), nEnemyKs );
++				kvSaveFile->SetInt( CFmtStr( "%s/enemyHSs", szBase ), nEnemyHSs );
++				kvSaveFile->SetInt( CFmtStr( "%s/enemy3Ks", szBase ), nEnemy3Ks );
++				kvSaveFile->SetInt( CFmtStr( "%s/enemy4Ks", szBase ), nEnemy4Ks );
++				kvSaveFile->SetInt( CFmtStr( "%s/enemy5Ks", szBase ), nEnemy5Ks );
++				kvSaveFile->SetInt( CFmtStr( "%s/enemyKAg", szBase ), nEnemyKAg );
++				kvSaveFile->SetInt( CFmtStr( "%s/enemy2Ks", szBase ), pPlayer->GetEnemy2Ks() );
++				kvSaveFile->SetInt( CFmtStr( "%s/enemyDamageDealt", szBase ), ( int )pPlayer->m_unTotalRoundDamageDealt );
++				kvSaveFile->SetInt( CFmtStr( "%s/firstKs", szBase ), nFirstKs );
++				kvSaveFile->SetInt( CFmtStr( "%s/clutchKs", szBase ), nClutchKs );
++				kvSaveFile->SetInt( CFmtStr( "%s/kills_weapon_pistol", szBase ), nPistolKills );
++				kvSaveFile->SetInt( CFmtStr( "%s/kills_weapon_sniper", szBase ), nSniperKills );
++
++				kvSaveFile->SetInt( CFmtStr( "%s/kills", szBase ), pPlayer->FragCount() );
++				kvSaveFile->SetInt( CFmtStr( "%s/assists", szBase ), pPlayer->AssistsCount() );
++				kvSaveFile->SetInt( CFmtStr( "%s/deaths", szBase ), pPlayer->DeathCount() );
++				kvSaveFile->SetInt( CFmtStr( "%s/mvps", szBase ), pPlayer->GetNumMVPs() );
++				kvSaveFile->SetInt( CFmtStr( "%s/score", szBase ), pPlayer->GetContributionScore() );
++				kvSaveFile->SetInt( CFmtStr( "%s/cash", szBase ), pPlayer->GetAccountBalance() );
++				kvSaveFile->SetInt( CFmtStr( "%s/roundsWon", szBase ), pPlayer->m_iRoundsWon );
++
++				KeyValues *kvItems = kvSaveFile->FindKey( CFmtStr( "%s/Items", szBase ), true );
++				for ( int w = 0; w < MAX_WEAPONS; ++w )
++				{
++					CBaseCombatWeapon *pWeapon = pPlayer->GetWeapon( w );
++					if ( !pWeapon )
++						continue;
++					const char *pszClassname = pWeapon->GetClassname();
++					if ( pszClassname && pszClassname[ 0 ] )
++					{
++						KeyValues *kvItem = new KeyValues( "item" );
++						kvItem->SetStringValue( pszClassname );
++						kvItems->AddSubKey( kvItem );
++					}
++				}
++
++				kvSaveFile->SetInt( CFmtStr( "%s/armor", szBase ), pPlayer->ArmorValue() );
++				kvSaveFile->SetBool( CFmtStr( "%s/helmet", szBase ), pPlayer->m_bHasHelmet.Get() );
++				kvSaveFile->SetBool( CFmtStr( "%s/heavyassaultsuit", szBase ), pPlayer->m_bHasHeavyArmor.Get() );
++				kvSaveFile->SetBool( CFmtStr( "%s/exojump", szBase ), pPlayer->m_bHasExoJump );
++				kvSaveFile->SetBool( CFmtStr( "%s/defusekit", szBase ), pPlayer->HasDefuser() );
++
++				for ( int r = 0; r < MAX_MATCH_STATS_ROUNDS; ++r )
++				{
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Kills/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_Kills.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Damage/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_Damage.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/EquipmentValue/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_EquipmentValue.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/MoneySaved/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_MoneySaved.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/KillReward/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_KillReward.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/LiveTime/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_LiveTime.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Deaths/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_Deaths.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Assists/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_Assists.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/HeadShotKills/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_HeadShotKills.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Objective/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_Objective.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/CashEarned/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_CashEarned.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/UtilityDamage/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_UtilityDamage.Get( r ) );
++					kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/EnemiesFlashed/round%d", szBase, r + 1 ), pPlayer->m_iMatchStats_EnemiesFlashed.Get( r ) );
++				}
++
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/Kills", szBase ), pPlayer->m_iMatchStats_Kills_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/Damage", szBase ), pPlayer->m_iMatchStats_Damage_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/EquipmentValue", szBase ), pPlayer->m_iMatchStats_EquipmentValue_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/KillReward", szBase ), pPlayer->m_iMatchStats_KillReward_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/LiveTime", szBase ), pPlayer->m_iMatchStats_LiveTime_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/Deaths", szBase ), pPlayer->m_iMatchStats_Deaths_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/Assists", szBase ), pPlayer->m_iMatchStats_Assists_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/HeadshotKills", szBase ), pPlayer->m_iMatchStats_HeadShotKills_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/Objective", szBase ), pPlayer->m_iMatchStats_Objective_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/CashEarned", szBase ), pPlayer->m_iMatchStats_CashEarned_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/UtilityDamage", szBase ), pPlayer->m_iMatchStats_UtilityDamage_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/EnemiesFlashed", szBase ), pPlayer->m_iMatchStats_EnemiesFlashed_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/UtilityCount", szBase ), pPlayer->m_iMatchStats_UtilityCount_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/UtilitySuccesses", szBase ), pPlayer->m_iMatchStats_UtilitySuccesses_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/UtilityEnemies", szBase ), pPlayer->m_iMatchStats_UtilityEnemies_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/FlashCount", szBase ), pPlayer->m_iMatchStats_FlashCount_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/FlashSuccesses", szBase ), pPlayer->m_iMatchStats_FlashSuccesses_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/1v1Count", szBase ), pPlayer->m_iMatchStats_1v1Count_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/1v1Wins", szBase ), pPlayer->m_iMatchStats_1v1Wins_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/1v2Count", szBase ), pPlayer->m_iMatchStats_1v2Count_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/1v2Wins", szBase ), pPlayer->m_iMatchStats_1v2Wins_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/EntryCount", szBase ), pPlayer->m_iMatchStats_EntryCount_Total );
++				kvSaveFile->SetInt( CFmtStr( "%s/MatchStats/Totals/EntryWins", szBase ), pPlayer->m_iMatchStats_EntryWins_Total );
++
++				for ( int r = 0; r < SCHEMA_BASE_ITEM_MAX; ++r )
++				{
++					kvSaveFile->SetInt( CFmtStr( "%s/WeaponPurchases/DefIndex_%d", szBase, r ), pPlayer->m_iWeaponPurchasesThisMatch.Get( r ) );
++				}
++				kvSaveFile->SetInt( CFmtStr( "%s/ItemCooldown/heavyassaultsuit", szBase ), pPlayer->m_nHeavyAssaultSuitCooldownRemaining.Get() );
++			}
++			else if ( pPlayer->m_iCoachingTeam.Get() > 0 )
++			{
++				kvSaveFile->SetInt( CFmtStr( "Coaches/%u", nAccountId ), pPlayer->m_iCoachingTeam.Get() );
++			}
++		}
++
++		char szFilename[ 1024 ] = {};
++		if ( szFilenameOverride && szFilenameOverride[ 0 ] )
++		{
++			V_strncpy( szFilename, szFilenameOverride, sizeof( szFilename ) );
++		}
++		else
++		{
++			Q_snprintf( szFilename, sizeof( szFilename ), "%s", mp_backup_round_file_pattern.GetString() );
++
++			char szDate[ 16 ];
++			Q_snprintf( szDate, sizeof( szDate ), "%04d%02d%02d", tmNow.tm_year + 1900, tmNow.tm_mon + 1, tmNow.tm_mday );
++			char szTime[ 16 ];
++			Q_snprintf( szTime, sizeof( szTime ), "%02d%02d%02d", tmNow.tm_hour, tmNow.tm_min, tmNow.tm_sec );
++
++
++			char szRound[ 16 ];
++			Q_snprintf( szRound, sizeof( szRound ), "%d", nRoundsPlayed );
++			char szScore1[ 16 ];
++			Q_snprintf( szScore1, sizeof( szScore1 ), "%d", bAreTeamsPlayingSwitchedSides ? m_match.GetTerroristScore() : m_match.GetCTScore() );
++			char szScore2[ 16 ];
++			Q_snprintf( szScore2, sizeof( szScore2 ), "%d", bAreTeamsPlayingSwitchedSides ? m_match.GetCTScore() : m_match.GetTerroristScore() );
++
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%prefix%", mp_backup_round_file.GetString() );
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%date%", szDate );
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%time%", szTime );
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%round%", szRound );
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%score1%", szScore1 );
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%score2%", szScore2 );
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%team1%", szTeam1Clean );
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%team2%", szTeam2Clean );
++			Helper_FilenameTokenReplace( szFilename, sizeof( szFilename ), "%map%", szMapClean );
++		}
++
++		if ( szFilename[ 0 ] )
++		{
++			if ( !kvSaveFile->SaveToFile( filesystem, szFilename, NULL ) )
++			{
++				Warning( "Failed to write %s!\n", szFilename );
++			}
++			else
++			{
++				mp_backup_round_file_last.SetValue( szFilename );
++			}
++		}
+ 	}
+ 
+ 	CCSGameRules::CQMMPlayerData_t * CCSGameRules::QueuedMatchmakingPlayersDataFindOrCreate( CCSPlayer *pPlayer )
+@@ -14525,6 +15450,7 @@
+ 		pPlayer->GetEnemyKillTrackInfo( nKills, iEnemyKillHeadshots, iEnemy3Ks, iEnemy4Ks, iEnemy5Ks, iEnemyKillsAgg );
+ 		qmmPlayerData.m_numEnemyKills = nKills;
+ 		qmmPlayerData.m_numEnemyKillHeadshots = iEnemyKillHeadshots;
++		qmmPlayerData.m_numEnemy2Ks = pPlayer->GetEnemy2Ks();
+ 		qmmPlayerData.m_numEnemy3Ks = iEnemy3Ks;
+ 		qmmPlayerData.m_numEnemy4Ks = iEnemy4Ks;
+ 		qmmPlayerData.m_numEnemy5Ks = iEnemy5Ks;
+@@ -14548,6 +15474,18 @@
+ 			qmmPlayerData.m_iMatchStats_UtilityDamage[ i ] = pPlayer->m_iMatchStats_UtilityDamage.Get( i );
+ 			qmmPlayerData.m_iMatchStats_EnemiesFlashed[ i ] = pPlayer->m_iMatchStats_EnemiesFlashed.Get( i );
+ 		}
++
++		qmmPlayerData.m_iMatchStats_UtilityCount_Total = pPlayer->m_iMatchStats_UtilityCount_Total;
++		qmmPlayerData.m_iMatchStats_UtilitySuccesses_Total = pPlayer->m_iMatchStats_UtilitySuccesses_Total;
++		qmmPlayerData.m_iMatchStats_UtilityEnemies_Total = pPlayer->m_iMatchStats_UtilityEnemies_Total;
++		qmmPlayerData.m_iMatchStats_FlashCount_Total = pPlayer->m_iMatchStats_FlashCount_Total;
++		qmmPlayerData.m_iMatchStats_FlashSuccesses_Total = pPlayer->m_iMatchStats_FlashSuccesses_Total;
++		qmmPlayerData.m_iMatchStats_1v1Count_Total = pPlayer->m_iMatchStats_1v1Count_Total;
++		qmmPlayerData.m_iMatchStats_1v1Wins_Total = pPlayer->m_iMatchStats_1v1Wins_Total;
++		qmmPlayerData.m_iMatchStats_1v2Count_Total = pPlayer->m_iMatchStats_1v2Count_Total;
++		qmmPlayerData.m_iMatchStats_1v2Wins_Total = pPlayer->m_iMatchStats_1v2Wins_Total;
++		qmmPlayerData.m_iMatchStats_EntryCount_Total = pPlayer->m_iMatchStats_EntryCount_Total;
++		qmmPlayerData.m_iMatchStats_EntryWins_Total = pPlayer->m_iMatchStats_EntryWins_Total;
+ 
+ 		m_mapQueuedMatchmakingPlayersData.InsertOrReplace( qmmPlayerData.m_uiPlayerAccountId, &qmmPlayerData );
+ 
+@@ -15790,6 +16728,17 @@
+ 				pPlayer->m_iMatchStats_CashEarned_Total = 0;
+ 				pPlayer->m_iMatchStats_UtilityDamage_Total = 0;
+ 				pPlayer->m_iMatchStats_EnemiesFlashed_Total = 0;
++				pPlayer->m_iMatchStats_UtilityCount_Total = 0;
++				pPlayer->m_iMatchStats_UtilitySuccesses_Total = 0;
++				pPlayer->m_iMatchStats_UtilityEnemies_Total = 0;
++				pPlayer->m_iMatchStats_FlashCount_Total = 0;
++				pPlayer->m_iMatchStats_FlashSuccesses_Total = 0;
++				pPlayer->m_iMatchStats_1v1Count_Total = 0;
++				pPlayer->m_iMatchStats_1v1Wins_Total = 0;
++				pPlayer->m_iMatchStats_1v2Count_Total = 0;
++				pPlayer->m_iMatchStats_1v2Wins_Total = 0;
++				pPlayer->m_iMatchStats_EntryCount_Total = 0;
++				pPlayer->m_iMatchStats_EntryWins_Total = 0;
+ 			}
+ 		}
+ 	}
+@@ -16263,6 +17212,23 @@
+ 		"0",
+ 		FCVAR_REPLICATED | FCVAR_RELEASE | FCVAR_NOTIFY );
+ 
++	ConVar cash_team_bonus_shorthanded(
++		"cash_team_bonus_shorthanded",
++		"0",
++		FCVAR_REPLICATED | FCVAR_RELEASE | FCVAR_NOTIFY );
++
++	ConVar mp_shorthanded_cash_bonus_round_delay(
++		"mp_shorthanded_cash_bonus_round_delay",
++		"2",
++		FCVAR_REPLICATED | FCVAR_RELEASE,
++		"number of previous rounds that a team needs to have been shorthanded before they are eligible for the short-handed bonus" );
++
++	ConVar mp_shorthanded_cash_bonus_ignore_kicked(
++		"mp_shorthanded_cash_bonus_ignore_kicked",
++		"1",
++		FCVAR_REPLICATED | FCVAR_RELEASE,
++		"Determines whether kicked players are included in the assessment for short-handedness" );
++
+ 	ConVar cash_team_rescued_hostage(
+         "cash_team_rescued_hostage",
+         "0",
+@@ -16359,6 +17325,7 @@
+     case TeamCashAward::HOSTAGE_INTERACTION:			return cash_team_hostage_interaction.GetInt();
+ 	case TeamCashAward::SURVIVE_GUARDIAN_WAVE:			return cash_team_survive_guardian_wave.GetInt();
+ 	case TeamCashAward::WINNER_BONUS_CONSECUTIVE_ROUNDS: return cash_team_winner_bonus_consecutive_rounds.GetInt();
++	case TeamCashAward::BONUS_SHORTHANDED: return cash_team_bonus_shorthanded.GetInt();
+     default:
+         AssertMsg( false, "Unhandled TeamCashAwardReason" );
+         return 0;
+@@ -17451,7 +18418,13 @@
+ 				m_bDontIncrementCoopWave = false;
+ 
+ 				if ( IsPlayingCoopGuardian() )
++				{
+ 					bGuardianWaveStarted = true;
++					if ( IGameEvent *pGuardianEvent = gameeventmanager->CreateEvent( "guardian_wave_restart" ) )
++					{
++						gameeventmanager->FireEvent( pGuardianEvent );
++					}
++				}
+ 			}
+ 
+ 			// if this mode is set, we don't want to set the respawn time to anythign other than infinity, pretty much
+@@ -17490,7 +18463,10 @@
+ 
+ 						engine->SetFakeClientConVarValue( bot->edict(), "name", botName );
+ 					}
+-					m_nGuardianGrenadesToGiveBots = RandomInt( 2, MIN( 5, m_nGuardianModeWaveNumber ) );
++					if ( mp_guardian_give_random_grenades_to_bots.GetBool() )
++						m_nGuardianGrenadesToGiveBots = RandomInt( 2, MIN( 5, m_nGuardianModeWaveNumber ) );
++					else
++						m_nGuardianGrenadesToGiveBots = 0;
+ 
+ 					// respawn
+ 					pPlayer->State_Transition( STATE_GUNGAME_RESPAWN );
+@@ -17504,7 +18480,72 @@
+ 		}
+ 	}
+ 
+-	// Handle chatter and player info after we have respawned everyone
++	// Optional per-wave ammo refresh for configured weapon classnames
++	if ( bGuardianWaveStarted && sv_guardian_refresh_ammo_for_items_on_waves.GetString()[0] )
++	{
++		CUtlVector< char* > vecWeaponNames;
++		V_SplitString( sv_guardian_refresh_ammo_for_items_on_waves.GetString(), ",", vecWeaponNames );
++		FOR_EACH_VEC( vecWeaponNames, i )
++		{
++			char *pszName = vecWeaponNames[i];
++			if ( !pszName )
++				continue;
++			V_StripLeadingWhitespace( pszName );
++			V_StripTrailingWhitespace( pszName );
++		}
++
++		for ( int i = 1; i <= MAX_PLAYERS; ++i )
++		{
++			CCSPlayer *pPlayer = ToCSPlayer( UTIL_PlayerByIndex( i ) );
++			if ( !pPlayer || !pPlayer->IsAlive() )
++				continue;
++
++			for ( int w = 0; w < MAX_WEAPONS; ++w )
++			{
++				CBaseCombatWeapon *pWeapon = pPlayer->GetWeapon( w );
++				if ( !pWeapon )
++					continue;
++
++				bool bMatch = false;
++				FOR_EACH_VEC( vecWeaponNames, j )
++				{
++					if ( vecWeaponNames[j][0] && FClassnameIs( pWeapon, vecWeaponNames[j] ) )
++					{
++						bMatch = true;
++						break;
++					}
++				}
++				if ( !bMatch )
++					continue;
++
++				if ( pWeapon->UsesPrimaryAmmo() )
++				{
++					int nAmmoIndex = pWeapon->GetPrimaryAmmoType();
++					if ( nAmmoIndex >= 0 )
++					{
++						int nMaxAmmo = GetAmmoDef()->MaxCarry( nAmmoIndex, pPlayer );
++						int nCurAmmo = pPlayer->GetAmmoCount( nAmmoIndex );
++						if ( nCurAmmo < nMaxAmmo )
++							pPlayer->GiveAmmo( nMaxAmmo - nCurAmmo, GetAmmoDef()->GetAmmoOfIndex( nAmmoIndex )->pName );
++					}
++				}
++				if ( pWeapon->UsesSecondaryAmmo() && pWeapon->HasSecondaryAmmo() )
++				{
++					int nAmmoIndex = pWeapon->GetSecondaryAmmoType();
++					if ( nAmmoIndex >= 0 )
++					{
++						int nMaxAmmo = GetAmmoDef()->MaxCarry( nAmmoIndex, pPlayer );
++						int nCurAmmo = pPlayer->GetAmmoCount( nAmmoIndex );
++						if ( nCurAmmo < nMaxAmmo )
++							pPlayer->GiveAmmo( nMaxAmmo - nCurAmmo, GetAmmoDef()->GetAmmoOfIndex( nAmmoIndex )->pName );
++					}
++				}
++			}
++		}
++		vecWeaponNames.PurgeAndDeleteElements();
++	}
++
++// Handle chatter and player info after we have respawned everyone
+ 	if ( bGuardianWaveStarted )
+ 	{
+ 		UTIL_GlobalChatter( "Guardian.WaveStart" );
+@@ -17534,6 +18575,16 @@
+ 			}
+ 		}
+ 	}
++	if ( m_bBombPlanted && sv_guardian_reset_c4_every_wave.GetBool() )
++	{
++		for ( CBaseEntity *pC4 = gEntList.FindEntityByClassname( NULL, WEAPON_C4_CLASSNAME );
++			pC4; pC4 = gEntList.FindEntityByClassname( pC4, WEAPON_C4_CLASSNAME ) )
++		{
++			UTIL_Remove( pC4 );
++		}
++		GiveC4ToRandomPlayer();
++	}
++
+ }
+ 
+ void CCSGameRules::GuardianUpdateBotAccountAndWeapons( CCSPlayer *pBot )
+@@ -17769,6 +18820,7 @@
+ 		ammoDef.AddAmmoType( AMMO_TYPE_TAGRENADE,		0,			TRACER_NONE, 0, 0, "ammo_grenade_limit_default", 0, 0, 0 );
+ 		ammoDef.AddAmmoType( AMMO_TYPE_BREACHCHARGE,	0,			TRACER_NONE, 0, 0, "ammo_grenade_limit_breachcharge", 0, 0, 0 );
+ 		ammoDef.AddAmmoType( AMMO_TYPE_SNOWBALL,		DMG_NEVERGIB,	TRACER_NONE, 0, 0, "ammo_grenade_limit_snowballs", 0, 0, 0 );
++		ammoDef.AddAmmoType( AMMO_TYPE_BUMPMINE,		DMG_BLAST,	TRACER_NONE, 0, 0, "ammo_grenade_limit_bumpmine", 0, 0, 0 );
+ 		
+ 
+         //Adrian: I set all the prices to 0 just so the rest of the buy code works
+@@ -18472,6 +19524,9 @@
+         break;
+ 	case TeamCashAward::SURVIVE_GUARDIAN_WAVE:
+ 		awardReasonToken = "#Team_Cash_Award_Survive_GuardianMode_Wave";
++		break;
++	case TeamCashAward::BONUS_SHORTHANDED:
++		awardReasonToken = "#Team_Cash_Award_Bonus_Shorthanded";
+ 		break;
+ 		
+ 	case TeamCashAward::CUSTOM_AWARD:
+@@ -19557,6 +20612,7 @@
+ 
+ 			// now pick a random one from the list we created above for each category
+ 			CUtlVector< const CEconItemDefinition* > pWeaponProgression;
++			CUtlVector< const CEconItemDefinition* > pDelayedShotguns;
+ 			for ( int i=0; i<nNumSMGs; i++ )
+ 			{
+ 				int nPick = RandomInt( 0, pSMGs.Count()-1 );
+@@ -19572,15 +20628,34 @@
+ 			for ( int i=0; i<nNumShotguns; i++ )
+ 			{
+ 				int nPick = RandomInt( 0, pShotguns.Count()-1 );
+-				pWeaponProgression.AddToTail(pShotguns[nPick]);
++				if ( sv_ggprogressive_shotgun_last.GetBool() )
++					pDelayedShotguns.AddToTail(pShotguns[nPick]);
++				else
++					pWeaponProgression.AddToTail(pShotguns[nPick]);
+ 				pShotguns.FastRemove( nPick );
+ 			}
++			const int nSniperStart = pWeaponProgression.Count();
+ 			for ( int i=0; i<nNumSnipers; i++ )
+ 			{
+ 				int nPick = RandomInt( 0, pSnipers.Count()-1 );
+ 				pWeaponProgression.AddToTail(pSnipers[nPick]);
+ 				pSnipers.FastRemove( nPick );
+ 			}
++			if ( pWeaponProgression.Count() - nSniperStart == 2 )
++			{
++				const CEconItemDefinition *pSniperA = pWeaponProgression[nSniperStart];
++				const CEconItemDefinition *pSniperB = pWeaponProgression[nSniperStart + 1];
++				const bool bSniperAIsAuto = ( pSniperA == gGungame_Snipers[0] ) || ( pSniperA == gGungame_Snipers[1] );
++				const bool bSniperBIsAuto = ( pSniperB == gGungame_Snipers[0] ) || ( pSniperB == gGungame_Snipers[1] );
++				const bool bNeedSwap = sv_ggprogressive_autosniper_first.GetBool()
++					? ( !bSniperAIsAuto && bSniperBIsAuto )
++					: ( bSniperAIsAuto && !bSniperBIsAuto );
++				if ( bNeedSwap )
++				{
++					pWeaponProgression[nSniperStart] = pSniperB;
++					pWeaponProgression[nSniperStart + 1] = pSniperA;
++				}
++			}
+ 			for ( int i=0; i<nNumMGs; i++ )
+ 			{
+ 				int nPick = RandomInt( 0, pMGs.Count()-1 );
+@@ -19592,6 +20667,10 @@
+ 				int nPick = RandomInt( 0, pPistols.Count()-1 );
+ 				pWeaponProgression.AddToTail(pPistols[nPick]);
+ 				pPistols.FastRemove( nPick );
++			}
++			FOR_EACH_VEC( pDelayedShotguns, iDelayedShotgun )
++			{
++				pWeaponProgression.AddToTail( pDelayedShotguns[iDelayedShotgun] );
+ 			}
+ 
+ 			// go through the list we build and add them to the final list that will get used in the game
+@@ -20625,4 +21704,3 @@
+ 	/* Removed for partner depot */
+ }
+ #endif
+-

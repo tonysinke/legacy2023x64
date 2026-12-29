@@ -1,0 +1,17 @@
+--- a/cs_player.cpp
++++ b/cs_player.cpp
+@@ -18656,6 +18656,14 @@
+ 
+ 				CSingleUserRecipientFilter filter( pPlayer );
+ 				EmitSound( filter, pPlayer->entindex(), "UI.ArmsRace.Demoted" );
++				IGameEvent *pDemotedEvent = gameeventmanager->CreateEvent( "show_survival_respawn_status" );
++				if ( pDemotedEvent )
++				{
++					pDemotedEvent->SetString( "loc_token", "#Survival_Respawn_Unavailable" );
++					pDemotedEvent->SetInt( "userid", pPlayer->GetUserID() );
++					pDemotedEvent->SetInt( "duration", 3 );
++					gameeventmanager->FireEvent( pDemotedEvent );
++				}
+ 				bPlayedSound = true;
+ 			}
+ 

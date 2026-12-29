@@ -1,0 +1,11 @@
+--- a/cs_gamerules_survival.cpp
++++ b/cs_gamerules_survival.cpp
+@@ -3846,6 +3846,8 @@
+ 			if ( nReward > 0 )
+ 				pAttacker->AddAccount( nReward, true, "squad_wipe" );
+ 
++			ClientPrint( pAttacker, HUD_PRINTCENTER, "#Survival_SquadWipePayout", CFmtStr( "%d", nReward ) );
++
+ 			IGameEvent *pSquadWipeEvent = gameeventmanager->CreateEvent( "show_survival_respawn_status" );
+ 			if ( pSquadWipeEvent )
+ 			{

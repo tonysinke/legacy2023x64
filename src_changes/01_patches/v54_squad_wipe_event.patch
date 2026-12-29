@@ -1,0 +1,18 @@
+--- a/cs_gamerules_survival.cpp
++++ b/cs_gamerules_survival.cpp
+@@ -3845,6 +3845,15 @@
+ 			int nReward = sv_dz_cash_bundle_size.GetInt() * sv_dz_squad_wipe_reward.GetInt();
+ 			if ( nReward > 0 )
+ 				pAttacker->AddAccount( nReward, true, "squad_wipe" );
++
++			IGameEvent *pSquadWipeEvent = gameeventmanager->CreateEvent( "show_survival_respawn_status" );
++			if ( pSquadWipeEvent )
++			{
++				pSquadWipeEvent->SetString( "loc_token", "#Survival_SquadWipe" );
++				pSquadWipeEvent->SetInt( "userid", pAttacker->GetUserID() );
++				pSquadWipeEvent->SetInt( "duration", 4 );
++				gameeventmanager->FireEvent( pSquadWipeEvent );
++			}
+ 		}
+ 	}
+ 

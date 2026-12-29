@@ -1,0 +1,49 @@
+--- a/clientmode_csnormal.cpp
++++ b/clientmode_csnormal.cpp
+@@ -13,6 +13,7 @@
+ #include "iinput.h"
+ #include "vgui/ISystem.h"
+ #include "vgui/ISurface.h"
++#include "vgui/ILocalize.h"
+ #include "vgui/IPanel.h"
+ #include <vgui_controls/AnimationController.h>
+ #include "ivmodemanager.h"
+@@ -843,9 +844,38 @@
+ }
+ 
+ 
++static void EnsureSurvivalHUDFallbackTokens()
++{
++	if ( !g_pVGuiLocalize )
++		return;
++
++	struct SurvivalToken_t
++	{
++		const char *m_pszToken;
++		const wchar_t *m_pwszText;
++	};
++
++	static const SurvivalToken_t s_Tokens[] =
++	{
++		{ "Survival_SquadWipePayout", L"\u5c0f\u961f\u5168\u706d\u5956\u52b1\uff1a" },
++		{ "Survival_SquadWipe", L"\u5c0f\u961f\u5df2\u88ab\u6d88\u706d" },
++		{ "Survival_Respawn_Unavailable", L"\u65e0\u6cd5\u91cd\u751f" },
++	};
++
++	for ( int i = 0; i < ARRAYSIZE( s_Tokens ); ++i )
++	{
++		char szLookup[ 128 ];
++		Q_snprintf( szLookup, sizeof( szLookup ), "#%s", s_Tokens[ i ].m_pszToken );
++		if ( !g_pVGuiLocalize->Find( szLookup ) )
++			g_pVGuiLocalize->AddString( s_Tokens[ i ].m_pszToken, const_cast< wchar_t * >( s_Tokens[ i ].m_pwszText ), "" );
++	}
++}
++
+ void ClientModeCSNormal::Init()
+ {
+ 	BaseClass::Init();
++
++	EnsureSurvivalHUDFallbackTokens();
+ 
+ 	g_pMatchFramework->GetEventsSubscription()->Subscribe( this );
+ 
