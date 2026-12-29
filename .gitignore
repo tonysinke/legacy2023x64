@@ -1,0 +1,20 @@
+# Local archives and build products stay on disk, not in Git.
+/01_成果库_csgo_x64_work_results/
+/02_成果_vjolt_r3/
+/00_总索引_csgo_x64.md
+
+# Junctions / working trees / source mirrors / reverse-engineering projects.
+/03_文档报告md
+/04_工作树_fullbuild
+/05_工作树_x64test现役
+/06_源码_csgo23_src_probe
+/07_源码_csgo2019_src/
+/08_源码_sdk2013_src/
+/09_源码_csgo_pp_2023/
+/10_基线_csgo23_baseline/
+/11_逆向_ghidra_proj
+/12_逆向_csgo23_bt逆向
+
+# Local timestamped backups
+*.bak
+*.bak_*
